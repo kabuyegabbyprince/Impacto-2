@@ -674,7 +674,7 @@ export function canAccessFeature(
     announcements: "free",
     event_listings: "starter",
     host_external_event: "pro",
-    video_call: "pro",
+    video_call: "growth",
     task_assignment: "growth",
     dues_charges: "free",
     payment_proofs: "free",

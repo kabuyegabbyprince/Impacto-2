@@ -482,7 +482,7 @@ export const Topbar: React.FC<{ onToggleSidebar: () => void; onStartTour?: () =>
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between px-2.5 sm:px-6 z-40 shrink-0 select-none shadow-3xs gap-1.5 sm:gap-3">
+    <header className="fixed top-0 left-0 right-0 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between px-2.5 sm:px-6 z-50 shrink-0 select-none shadow-3xs gap-1.5 sm:gap-3">
       <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">
         {/* Mobile menu toggle */}
         <button

@@ -96,7 +96,7 @@ export const PlanDetailsDisclosure: React.FC<PlanDetailsDisclosureProps> = ({
                   : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-100"
               }`}
             >
-              {t("plans.growth_plan_price", "Growth Plan ($10/mo)")}
+              {t("plans.growth_plan_price", "Growth Plan (14,200 RWF / $10)")}
             </button>
             <button
               type="button"
@@ -107,7 +107,7 @@ export const PlanDetailsDisclosure: React.FC<PlanDetailsDisclosureProps> = ({
                   : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-100"
               }`}
             >
-              {t("plans.pro_plan_price", "Pro Plan ($25/mo)")}
+              {t("plans.pro_plan_price", "Pro Plan (35,500 RWF / $25)")}
             </button>
           </div>
 

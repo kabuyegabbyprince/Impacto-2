@@ -2150,8 +2150,8 @@ export const OrganizationSettingsPage: React.FC = () => {
                           <Crown className="h-3.5 w-3.5 text-slate-950" />
                           <span>
                             {lifecycle.isExpired && (activeOrg?.subscription_tier === "pro" || activeOrg?.subscription_tier === "enterprise" || (activeOrg as any)?.subscription_tier === "trial")
-                              ? "Re-purchase Pro ($25/mo)"
-                              : "Choose Pro ($25/mo)"}
+                              ? "Re-purchase Pro (35,500 RWF / $25)"
+                              : "Choose Pro (35,500 RWF / $25)"}
                           </span>
                         </Button>
                       )}

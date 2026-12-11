@@ -2507,6 +2507,12 @@ export const ChatRoom: React.FC = () => {
       if (msg.type === "ADMIT_PEER" && msg.userId === effectiveUserId) {
         settled = true;
         setOpenMeetingWaitRoomModal(false);
+        if (!isVideoAllowed) {
+          setUpgradeModalFeature("video");
+          setShowPollUpgradeModal(true);
+          addToast("Live Video Meetings require Growth or Pro tier", "info");
+          return;
+        }
         setMeetingTitleToStart(activeHostedMeet.meetingTitle);
         setOpenMeetModal(true);
         addToast("Admission approved by host. Entering meet...", "success");
@@ -2741,6 +2747,12 @@ export const ChatRoom: React.FC = () => {
           user?.is_superadmin
         );
         if (activeHostedMeet.isPublic || isHostOrAdmin) {
+          if (!isVideoAllowed) {
+            setUpgradeModalFeature("video");
+            setShowPollUpgradeModal(true);
+            addToast("Live Video Meetings require Growth or Pro tier", "info");
+            return;
+          }
           setMeetingTitleToStart(activeHostedMeet.meetingTitle);
           setOpenMeetModal(true);
           addToast(`Connected to meeting: ${activeHostedMeet.meetingTitle}`, "success");
@@ -3798,6 +3810,13 @@ export const ChatRoom: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={async () => {
+                                      if (!isVideoAllowed) {
+                                        setUpgradeModalFeature("video");
+                                        setShowPollUpgradeModal(true);
+                                        addToast("Live Video Meetings require Growth or Pro tier", "info");
+                                        return;
+                                      }
+
                                       const codeToQuery = detectedCode || (m.text.match(/code=([a-z0-9]{3}-[a-z0-9]{3})/i)?.[1]);
 
                                       if (codeToQuery) {
@@ -4309,6 +4328,17 @@ export const ChatRoom: React.FC = () => {
             </ul>
           </div>
 
+          <div className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-3 rounded-xl flex items-center justify-between text-xs font-mono">
+            <div>
+              <span className="font-bold text-slate-900 dark:text-white block font-sans">Growth Plan</span>
+              <span className="text-[10px] text-slate-500">($10 USD / month)</span>
+            </div>
+            <div className="text-right">
+              <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">14,200 RWF</span>
+              <span className="text-[10px] text-slate-500 block">/ month</span>
+            </div>
+          </div>
+
           <div className="flex gap-3 w-full mt-2">
             <Button
               variant="outline"
@@ -4428,6 +4458,13 @@ export const ChatRoom: React.FC = () => {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              if (!isVideoAllowed) {
+                setOpenStartMeetingPrompt(false);
+                setUpgradeModalFeature("video");
+                setShowPollUpgradeModal(true);
+                addToast("Live Video Meetings require Growth or Pro tier", "info");
+                return;
+              }
               if (!meetingTitleToStart.trim()) return;
               const code = meetingCodeToStart || generateMeetingCode();
               const newHostedMeet: HostedMeetInfo = {

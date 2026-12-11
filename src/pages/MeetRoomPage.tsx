@@ -39,6 +39,8 @@ import {
 import { HostedMeetInfo } from "../types";
 import { useToast } from "../components/Toast";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { PlanGatedView } from "../components/PlanGatedView";
+import { canAccessFeature } from "../lib/subscriptionMatrix";
 
 export function generateMeetingCode(): string {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -113,8 +115,14 @@ export const MeetRoomPage: React.FC = () => {
   const targetOrg = orgs.find((o) => o.id === orgIdFromParam) || activeOrg || {
     id: orgIdFromParam,
     name: "Impacto Workspace",
-    slug: "workspace"
+    slug: "workspace",
+    subscription_tier: "free",
+    subscription_status: "active"
   };
+
+  // Subscription access: check activeOrg if authenticated, otherwise targetOrg
+  const orgForFeatureCheck = activeOrg?.id ? activeOrg : targetOrg;
+  const videoAccess = canAccessFeature(orgForFeatureCheck, "video_call");
 
   // Only treat user as an internal member if authenticated AND belongs to this target organization
   const isAuthenticatedOrgMember = Boolean(
@@ -999,6 +1007,10 @@ export const MeetRoomPage: React.FC = () => {
 
   // Open Create Modal with fresh code
   const handleOpenCreateModal = () => {
+    if (!videoAccess.allowed) {
+      addToast(t("meet.upgrade_required_toast", "Hosting live video meetings requires Growth or Pro tier"), "error");
+      return;
+    }
     setNewMeetTitle(`${targetOrg.name} Live Sync`);
     setNewMeetCode(generateMeetingCode());
     setNewMeetIsPublic(true);
@@ -1008,6 +1020,10 @@ export const MeetRoomPage: React.FC = () => {
 
   // Handle Confirmed Meeting Creation
   const handleCreateNewMeet = async () => {
+    if (!videoAccess.allowed) {
+      addToast(t("meet.upgrade_required_toast", "Hosting live video meetings requires Growth or Pro tier"), "error");
+      return;
+    }
     setIsCreatingMeet(true);
     hasExplicitlyLeftRef.current = false;
     const code = formatMeetingCodeInput(newMeetCode) || generateMeetingCode();
@@ -1146,6 +1162,30 @@ export const MeetRoomPage: React.FC = () => {
       addToast(t("meet.toast_link_copy_failed", "Failed to copy meeting link"), "error");
     });
   };
+
+  if (!videoAccess.allowed) {
+    return (
+      <div className="min-h-screen bg-[#121316] text-[#e3e3e3] flex flex-col font-sans p-4 sm:p-8">
+        <header className="mb-6 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard")}
+            className="flex items-center gap-1.5 text-xs text-[#9aa0a6] hover:text-white transition cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>{t("meet.dashboard", "Dashboard")}</span>
+          </button>
+          <span className="font-bold text-sm text-white">{targetOrg.name}</span>
+        </header>
+        <PlanGatedView requiredTier="growth" featureName="Live Video Meetings" standalone>
+          <div className="p-8 text-center space-y-4">
+            <h3 className="text-xl font-bold">Live Video Meetings & Rooms</h3>
+            <p className="text-sm text-slate-400">Collaborate with members in real-time video calls with screen sharing, document sharing, and live minutes.</p>
+          </div>
+        </PlanGatedView>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#121316] text-[#e3e3e3] flex flex-col font-sans select-none">

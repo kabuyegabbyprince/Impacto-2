@@ -2,13 +2,22 @@ import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-// Automatically migrate legacy hashed URLs (e.g. /#/@slug or /#/login) to standard clean paths
+// Automatically migrate legacy hashed URLs (e.g. /#/@slug or /#/login) and static 404 fallback paths (?p=...)
 if (window.location.hash && window.location.hash.startsWith('#/')) {
   try {
     const cleanPath = window.location.hash.substring(1); // Keeps the slash: /@slug, /login, etc.
     window.history.replaceState(null, '', cleanPath || '/');
   } catch (err) {
     console.error("Hash routing translation failed:", err);
+  }
+} else if (window.location.search.includes("p=")) {
+  try {
+    const p = new URLSearchParams(window.location.search).get("p");
+    if (p && p.startsWith("/")) {
+      window.history.replaceState(null, "", p);
+    }
+  } catch (err) {
+    console.error("Static 404 fallback path restoration failed:", err);
   }
 }
 
@@ -24,6 +33,7 @@ import {
 import { CertificateVerifyPage } from "./pages/CertificateVerifyPage";
 import { PublicOrgPage } from "./pages/PublicOrgPage";
 import { MeetRoomPage } from "./pages/MeetRoomPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 
 // Active Dashboard & Governance Modules (from src/dash)
 import {
@@ -89,17 +99,34 @@ const PublicSlugRouter: React.FC = () => {
     "org-picker",
     "landing",
     "app",
-    "api"
+    "api",
+    "404",
+    "meet"
   ]);
 
   const cleanSlug = candidate.replace(/^@/, "").toLowerCase().trim();
 
-  // If candidate starts with '@' or is a non-reserved slug path, render PublicOrgPage
-  if (candidate.startsWith("@") || (!reservedPaths.has(cleanSlug) && cleanSlug.length > 0)) {
+  // If candidate starts with '@'
+  if (candidate.startsWith("@")) {
     return <PublicOrgPage />;
   }
 
-  return <Navigate to="/" replace />;
+  // If a reserved root path (like /dashboard/invalid or /login/invalid) fell through to /:slug/*, show 404
+  if (reservedPaths.has(cleanSlug)) {
+    return <NotFoundPage />;
+  }
+
+  // Check known orgs on single-segment path
+  const segments = location.pathname.split("/").filter(Boolean);
+  if (cleanSlug.length > 0 && segments.length === 1) {
+    const knownOrgs = MockDB.getOrgs();
+    const orgExists = knownOrgs.some((o) => (o.slug || "").toLowerCase() === cleanSlug);
+    if (orgExists) {
+      return <PublicOrgPage />;
+    }
+  }
+
+  return <NotFoundPage />;
 };
 
 // Portal landing redirect: Send user directly to root portal entrance (sign-in)
@@ -451,8 +478,9 @@ export default function App() {
               }
             />
 
-            {/* Fallback catcher */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* Fallback & 404 catcher */}
+            <Route path="/404" element={<NotFoundPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Router>
       </ToastProvider>

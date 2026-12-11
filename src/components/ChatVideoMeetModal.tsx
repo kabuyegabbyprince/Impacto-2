@@ -38,7 +38,9 @@ import {
   AlertTriangle,
   RefreshCw,
   Wifi,
-  WifiOff
+  WifiOff,
+  Lock,
+  ArrowUpRight
 } from "lucide-react";
 import { OrgMember, Document, LiveMeetHistoryRecord, HostedMeetInfo } from "../types";
 import { useAuthStore } from "../store/authStore";
@@ -47,6 +49,7 @@ import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { MockDB } from "../lib/mockData";
 import { APP_CONFIG } from "../config";
 import { useTranslation } from "react-i18next";
+import { canAccessFeature } from "../lib/subscriptionMatrix";
 
 export function getCanonicalMeetRoomId(meet?: HostedMeetInfo | null, fallbackOrgId?: string): string {
   if (meet?.meetingCode) {
@@ -310,6 +313,7 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
   const tRef = useRef(t);
   tRef.current = t;
   const [confirmRemovePeer, setConfirmRemovePeer] = useState<{ peerId: string; name: string } | null>(null);
+  const videoAccess = canAccessFeature(activeOrg, "video_call");
 
   const resolvedDisplayName = useMemo(() => {
     const candidate = displayName?.trim() || guestUser?.full_name?.trim() || user?.full_name?.trim();
@@ -580,7 +584,7 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
 
   // Restore persisted in-call chat messages
   useEffect(() => {
-    if (!open) return;
+    if (!open || !videoAccess.allowed) return;
     try {
       const stored = localStorage.getItem(`impacto_meet_chat_${activeOrg?.id || "default"}`);
       if (stored) {
@@ -591,7 +595,24 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
     } catch (e) {
       setCallMessages([]);
     }
-  }, [open, activeOrg?.id]);
+  }, [open, activeOrg?.id, videoAccess.allowed]);
+
+  // Auto-close meeting room when no other participants are in meet for 15 seconds to conserve resources
+  useEffect(() => {
+    if (!open || !videoAccess.allowed) return;
+
+    const remoteCount = Object.keys(remotePeers).length;
+    if (remoteCount > 0) return;
+
+    const timer = setTimeout(() => {
+      if (open && Object.keys(remotePeersRef.current).length === 0 && !isLeavingRef.current) {
+        addToastRef.current(t("chat_meet.auto_closed_resources", { defaultValue: "Meeting closed automatically to conserve resources (no other participants in room)." }), "info");
+        handleLeaveCall();
+      }
+    }, 15000);
+
+    return () => clearTimeout(timer);
+  }, [open, Object.keys(remotePeers).length, videoAccess.allowed]);
 
   // Organization documents stored for this organization (no static mock documents)
   const availableDocs = useMemo<Document[]>(() => {
@@ -614,7 +635,7 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
 
   // Elapsed timer on join (camera and microphone default OFF)
   useEffect(() => {
-    if (!open) {
+    if (!open || !videoAccess.allowed) {
       setElapsedSeconds(0);
       return;
     }
@@ -624,7 +645,7 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
       setElapsedSeconds(prev => prev + 1);
     }, 1000);
     return () => clearInterval(interval);
-  }, [open]);
+  }, [open, videoAccess.allowed]);
 
   const formattedDuration = useMemo(() => {
     const mins = Math.floor(elapsedSeconds / 60);
@@ -754,7 +775,7 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
 
   // Fetch dynamic STUN/TURN ICE server configuration when modal opens (cached in iceConfigRef)
   useEffect(() => {
-    if (!open) return;
+    if (!open || !videoAccess.allowed) return;
     let active = true;
     fetch("/api/meet/ice-servers")
       .then(async (res) => {
@@ -775,11 +796,11 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, videoAccess.allowed]);
 
   // WebRTC Signaling & Real-time multi-peer presence (keyed strictly on open, roomIdentifier, myPeerId)
   useEffect(() => {
-    if (!open) return;
+    if (!open || !videoAccess.allowed) return;
 
     const getIdentityMeta = () => {
       const eu = effectiveUserRef.current;
@@ -1595,7 +1616,7 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
 
   // Sync state changes (mic, video, hand, speaking, deafened) to peers + Supabase Presence
   useEffect(() => {
-    if (!open) return;
+    if (!open || !videoAccess.allowed) return;
     const roleLabel = guestUser ? "Guest" : activeMember?.role || (isAdmin ? "Host" : "Participant");
     broadcastSignalingMessage({
       type: "PEER_STATE_UPDATE",
@@ -1620,11 +1641,11 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
         })
         .catch(() => {});
     }
-  }, [open, micOn, videoOn, handRaised, isSpeaking, isDeafened, myPeerId, effectiveUser?.id, resolvedDisplayName, activeMember?.role, guestUser, isAdmin, broadcastSignalingMessage]);
+  }, [open, micOn, videoOn, handRaised, isSpeaking, isDeafened, myPeerId, effectiveUser?.id, resolvedDisplayName, activeMember?.role, guestUser, isAdmin, broadcastSignalingMessage, videoAccess.allowed]);
 
   // Connection-Status Monitor: validates room presence, auto-recovers missed offers, and flags stalled/failed handshakes
   useEffect(() => {
-    if (!open) {
+    if (!open || !videoAccess.allowed) {
       setHandshakeAlert(null);
       return;
     }
@@ -2435,6 +2456,79 @@ export const ChatVideoMeetModal: React.FC<ChatVideoMeetModalProps> = ({
   };
 
   if (!open) return null;
+
+  if (!videoAccess.allowed) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200 font-sans">
+        <div className="relative max-w-lg w-full bg-white/80 dark:bg-slate-900/85 backdrop-blur-2xl border border-white/60 dark:border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl text-center flex flex-col items-center">
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          <div className="h-14 w-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center mb-4 shadow-3xs">
+            <Lock className="h-7 w-7" />
+          </div>
+
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-100/80 dark:bg-emerald-950/80 px-3 py-1 rounded-full border border-emerald-300 dark:border-emerald-800 mb-2">
+            Growth & Pro Feature
+          </span>
+
+          <h3 className="text-xl sm:text-2xl font-bold font-display text-slate-900 dark:text-white">
+            Live Video Meetings Locked
+          </h3>
+
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-2 max-w-sm leading-relaxed">
+            Hosting and joining live multi-peer video meetings requires a Growth or Pro plan. All your records, chats, and files remain safely preserved in the system.
+          </p>
+
+          <div className="w-full mt-6 bg-white/70 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 p-4 rounded-2xl text-left space-y-3 shadow-xs">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="font-bold text-xs text-slate-900 dark:text-white block">Growth Plan</span>
+                <span className="text-[10px] font-mono text-slate-500">($10 USD / month)</span>
+              </div>
+              <div className="text-right">
+                <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400">14,200 RWF</span>
+                <span className="text-[10px] font-mono text-slate-500 block">/ month</span>
+              </div>
+            </div>
+            <div className="h-px bg-slate-200 dark:bg-slate-700" />
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="font-bold text-xs text-slate-900 dark:text-white block">Pro Plan</span>
+                <span className="text-[10px] font-mono text-slate-500">($25 USD / month)</span>
+              </div>
+              <div className="text-right">
+                <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400">35,500 RWF</span>
+                <span className="text-[10px] font-mono text-slate-500 block">/ month</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col sm:flex-row gap-2.5 w-full">
+            <a
+              href="/dashboard/settings?tab=subscription"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-[#156c45] hover:bg-[#115737] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition"
+            >
+              <span>Upgrade Workspace</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
+            <button
+              type="button"
+              onClick={onClose}
+              className="sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isMinimized) {
     return (
