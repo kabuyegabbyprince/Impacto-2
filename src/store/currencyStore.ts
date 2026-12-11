@@ -19,7 +19,7 @@ export interface CurrencyState {
 }
 
 const DEFAULT_RATES: CurrencyRates = {
-  USD_to_RWF: 1400,
+  USD_to_RWF: 1420,
   EUR_to_RWF: 1450,
   KES_to_RWF: 10,
 };
@@ -30,7 +30,7 @@ const getInitialRates = (): CurrencyRates => {
     if (saved) {
       const parsed = JSON.parse(saved);
       return {
-        USD_to_RWF: Number(parsed.usd_to_rwf_rate) || 1400,
+        USD_to_RWF: Number(parsed.usd_to_rwf_rate) || 1420,
         EUR_to_RWF: Number(parsed.eur_to_rwf_rate) || 1450,
         KES_to_RWF: Number(parsed.kes_to_rwf_rate) || 10,
       };

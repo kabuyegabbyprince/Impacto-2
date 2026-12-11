@@ -2083,8 +2083,9 @@ export const OrganizationSettingsPage: React.FC = () => {
                         <Badge color="green">Recommended</Badge>
                       </div>
                       <h4 className="text-2xl font-bold font-display text-slate-900 dark:text-white">
-                        $10 <span className="text-xs font-normal text-slate-400">/ mo ({formatAmount(convertToRWF(10, "USD"))})</span>
+                        {formatAmount(convertToRWF(10, "USD"))} <span className="text-xs font-normal text-slate-400">/ mo</span>
                       </h4>
+                      <p className="text-xs text-slate-400 mt-0.5">($10 USD / month)</p>
                       <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-2 mt-4">
                         <li className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Up to 500 active members</li>
                         <li className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Voice notes, media & live polls</li>
@@ -2102,7 +2103,7 @@ export const OrganizationSettingsPage: React.FC = () => {
                           className="w-full text-xs font-bold py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
                           onClick={() => handleOpenSubscriptionCheckout("Growth Plan - $10/month")}
                         >
-                          {lifecycle.isExpired && activeOrg?.subscription_tier === "growth" ? "Re-purchase Growth ($10/mo)" : "Choose Growth ($10/mo)"}
+                          {lifecycle.isExpired && activeOrg?.subscription_tier === "growth" ? "Re-purchase Growth (14,200 RWF / $10)" : "Choose Growth (14,200 RWF / $10)"}
                         </Button>
                       )}
                     </div>
@@ -2119,9 +2120,12 @@ export const OrganizationSettingsPage: React.FC = () => {
                         <span className="text-xs uppercase font-bold text-amber-400 font-mono">PRO</span>
                         <Crown className="h-4 w-4 text-amber-400" />
                       </div>
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-3xl font-extrabold font-display text-white tracking-tight">$25</span>
-                        <span className="text-xs font-normal text-slate-400">/ mo ({formatAmount(convertToRWF(25, "USD"))})</span>
+                      <div>
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-2xl sm:text-3xl font-extrabold font-display text-white tracking-tight">{formatAmount(convertToRWF(25, "USD"))}</span>
+                          <span className="text-xs font-normal text-slate-400">/ mo</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5">($25 USD / month)</p>
                       </div>
                       <ul className="text-xs text-slate-200 space-y-2 mt-4">
                         <li className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-amber-400 shrink-0" /> Unlimited members & storage</li>

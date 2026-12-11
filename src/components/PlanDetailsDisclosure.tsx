@@ -10,6 +10,7 @@ import {
   Sparkles,
   Lock
 } from "lucide-react";
+import { useCurrencyStore } from "../store/currencyStore";
 
 export interface PlanDetailsDisclosureProps {
   defaultOpen?: boolean;
@@ -21,6 +22,7 @@ export const PlanDetailsDisclosure: React.FC<PlanDetailsDisclosureProps> = ({
   className = ""
 }) => {
   const { t } = useTranslation();
+  const { formatAmount, convertToRWF } = useCurrencyStore();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [activeTab, setActiveTab] = useState<"all" | "free" | "growth" | "pro">("all");
 
@@ -191,9 +193,12 @@ export const PlanDetailsDisclosure: React.FC<PlanDetailsDisclosureProps> = ({
                         {t("plans.growth_plan_title", "Growth Plan")}
                       </h5>
                     </div>
-                    <span className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 font-mono shrink-0">
-                      $10 <span className="text-[10px] font-normal text-slate-400">{t("plans.per_month", "/ month")}</span>
-                    </span>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">
+                        {formatAmount(convertToRWF(10, "USD"))} <span className="text-[10px] font-normal text-slate-400">{t("plans.per_month", "/ month")}</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400 font-mono">($10 USD / mo)</div>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-600 dark:text-slate-300 mb-3 bg-emerald-50/50 dark:bg-emerald-950/30 p-2.5 rounded-lg font-medium border border-emerald-100 dark:border-emerald-900/40">
@@ -257,9 +262,12 @@ export const PlanDetailsDisclosure: React.FC<PlanDetailsDisclosureProps> = ({
                         <Crown className="h-4 w-4 text-amber-500 shrink-0" /> {t("plans.pro_plan_title", "Pro Plan")}
                       </h5>
                     </div>
-                    <span className="text-sm font-extrabold text-amber-600 dark:text-amber-400 font-mono shrink-0">
-                      $25 <span className="text-[10px] font-normal text-slate-400">{t("plans.per_month", "/ month")}</span>
-                    </span>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-extrabold text-amber-600 dark:text-amber-400 font-mono">
+                        {formatAmount(convertToRWF(25, "USD"))} <span className="text-[10px] font-normal text-slate-400">{t("plans.per_month", "/ month")}</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400 font-mono">($25 USD / mo)</div>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-600 dark:text-slate-300 mb-3 bg-amber-50/60 dark:bg-amber-950/30 p-2.5 rounded-lg font-medium border border-amber-200/60 dark:border-amber-900/40">
